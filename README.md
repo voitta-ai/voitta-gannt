@@ -56,25 +56,44 @@ curl -X POST http://localhost:8099/api/gantt/tasks \
   }'
 ```
 
-## Claude Code / MCP integration
+## MCP integration
 
-Claude Code can manage the Gantt chart by calling the REST API with `curl` via its Bash tool. Typical operations:
+The server exposes an MCP (Model Context Protocol) endpoint at `/mcp/mcp` using streamable HTTP transport. Claude Code or any MCP client can connect to it directly.
 
-- **Read the schedule**: `GET /api/gantt` returns all tasks with dates
-- **Move a task**: `PATCH /api/gantt/tasks/{id}` with `start` and `end`
-- **Add a task**: `POST /api/gantt/tasks` with name, id, section, dates
-- **Delete a task**: `DELETE /api/gantt/tasks/{id}`
-- **Add a note**: `PATCH /api/gantt/tasks/{id}` or edit via `PUT /api/gantt` with the `comment` field
-- **Bulk update**: `PUT /api/gantt` replaces the entire chart
-- **Raw edit**: `PUT /api/gantt/raw` accepts the full markdown content
+### MCP tools
 
-All changes are immediately visible in any open browser tab via WebSocket.
+| Tool | Description |
+|------|-------------|
+| `read_gantt` | Read all tasks with resolved dates |
+| `read_gantt_raw` | Read the raw Mermaid markdown |
+| `update_task` | Update a single task by ID (partial updates) |
+| `add_task` | Add a new task with name, id, dates, section |
+| `delete_task` | Delete a task by ID |
+| `write_gantt_raw` | Replace the entire Mermaid markdown |
+
+All write tools trigger a live WebSocket broadcast — open browser tabs update instantly.
+
+### Claude Code config
+
+Add to your Claude Code MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "gantt": {
+      "type": "streamable-http",
+      "url": "http://localhost:8099/mcp/mcp"
+    }
+  }
+}
+```
 
 ## Files
 
 ```
 gantt.md          Mermaid source (single source of truth)
-main.py           FastAPI backend + WebSocket
+main.py           FastAPI backend + WebSocket + MCP mount
+mcp_tools.py      MCP tool definitions (fastmcp)
 parser.py         Mermaid gantt parser/serializer
 static/index.html Interactive UI (Frappe Gantt)
 requirements.txt  Python dependencies

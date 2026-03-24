@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 import json
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, FileResponse
@@ -18,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from parser import GanttChart, GanttTask, parse_mermaid, serialize_mermaid, resolve_dates
+from mcp_tools import mcp as mcp_server, configure as mcp_configure
 
 app = FastAPI(title="Gantt Chart Editor")
 
@@ -268,5 +270,20 @@ def _days_between(start: str, end: str) -> int:
         return 1
 
 
-# Serve static files
+# --- MCP ---
+
+mcp_configure(GANTT_FILE, _broadcast)
+_mcp_app = mcp_server.http_app(transport="streamable-http")
+app.mount("/mcp", _mcp_app)
+
+
+@asynccontextmanager
+async def _lifespan(a):
+    async with _mcp_app.lifespan(a):
+        yield
+
+
+app.router.lifespan_context = _lifespan
+
+# Serve static files (must be last — catches all unmatched paths)
 app.mount("/static", StaticFiles(directory="static"), name="static")
