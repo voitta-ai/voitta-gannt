@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensium AI — Client Delivery Timeline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.css">
+    <style>
+        :root {
+            --navy: #0A0D1E;
+            --brand: #303A97;
+            --brand-logo: #4B73F2;
+            --accent: #003399;
+            --surface: #f0f4f8;
+            --surface-card: #ffffff;
+            --border: #dee2e6;
+            --border-light: #e9ecef;
+            --text: #212529;
+            --text-dimmed: #868e96;
+            --text-white: #ffffff;
+            --white-10: rgba(255,255,255,0.1);
+            --white-15: rgba(255,255,255,0.15);
+            --white-70: rgba(255,255,255,0.7);
+            --green: #40c057;
+            --yellow: #fcc419;
+            --orange: #fd7e14;
+            --red: #fa5252;
+            --teal: #12b886;
+            --violet: #7950f2;
+            --blue: #228be6;
+            --cyan: #15aabf;
+            --rose: #e64980;
+            --lime: #82c91e;
+            --indigo: #4c6ef5;
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --shadow-sm: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.55;
+        }
+
+        /* Header */
+        .app-header {
+            background: var(--navy);
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-white);
+            font-weight: 600;
+            font-size: 18px;
+            text-decoration: none;
+        }
+        .logo svg { flex-shrink: 0; }
+        .header-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .header-btn {
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--white-15);
+            background: transparent;
+            color: var(--white-70);
+            cursor: pointer;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .header-btn:hover { background: var(--white-10); color: var(--text-white); }
+        .header-btn.active { background: var(--white-15); color: var(--text-white); }
+        .header-btn.primary {
+            background: var(--brand-logo);
+            border-color: transparent;
+            color: #fff;
+        }
+        .header-btn.primary:hover { background: #5c84f5; }
+
+        /* Toolbar */
+        .toolbar {
+            background: var(--surface-card);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 24px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .toolbar-label {
+            font-size: 11px;
+            color: var(--text-dimmed);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+        .view-modes {
+            display: flex;
+            gap: 2px;
+            background: var(--surface);
+            border-radius: var(--radius-sm);
+            padding: 2px;
+        }
+        .view-btn {
+            padding: 4px 12px;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-dimmed);
+            cursor: pointer;
+            font-size: 12px;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .view-btn:hover { color: var(--text); background: rgba(0,0,0,0.04); }
+        .view-btn.active { background: var(--surface-card); color: var(--text); box-shadow: var(--shadow-sm); }
+
+        .phase-legend {
+            display: flex;
+            gap: 16px;
+            margin-left: auto;
+            align-items: center;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--text-dimmed);
+        }
+        .legend-swatch {
+            width: 14px;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        /* Main layout */
+        .main-content {
+            display: flex;
+            min-height: calc(100vh - 56px - 42px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            min-width: 240px;
+            background: var(--surface-card);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+        }
+
+        .client-group {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .client-header {
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        .client-header.active-pilot { background: #0A3D2E; color: #10B981; }
+        .client-header.prospect { background: #4D3306; color: #F59E0B; }
+
+        .client-tag {
+            font-size: 10px;
+            font-weight: 500;
+            padding: 1px 6px;
+            border-radius: 999px;
+        }
+        .client-header.active-pilot .client-tag { background: rgba(16,185,129,0.2); }
+        .client-header.prospect .client-tag { background: rgba(245,158,11,0.2); }
+
+        .module-header {
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+            background: #f4f6f9;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .module-header .priority-tag {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 0 5px;
+            border-radius: 3px;
+            line-height: 16px;
+        }
+        .priority-tag.p0 { background: #fff5f5; color: var(--red); }
+        .priority-tag.p1 { background: #fff4e6; color: var(--orange); }
+        .priority-tag.p2 { background: #fff9db; color: #e67700; }
+
+        .sidebar-task {
+            padding: 4px 16px 4px 28px;
+            font-size: 11px;
+            color: var(--text-dimmed);
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sidebar-task:hover { background: var(--surface); color: var(--text); }
+        .sidebar-task .phase-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        /* Gantt */
+        .gantt-wrapper {
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: auto;
+            background: var(--surface-card);
+        }
+
+        .gantt-container { min-height: 400px; }
+
+        /* Frappe overrides — light Sensium theme */
+        .gantt .grid-background { fill: #ffffff; }
+        .gantt .grid-header { fill: #f8f9fa; stroke: none; }
+        .gantt .grid-row { fill: #ffffff; }
+        .gantt .grid-row:nth-child(even) { fill: #fafbfc; }
+        .gantt .row-line { stroke: #f1f3f5; }
+        .gantt .tick { stroke: #e9ecef; }
+        .gantt .today-highlight { fill: rgba(250,82,82,0.06); }
+
+        .gantt .bar { rx: 3; ry: 3; }
+        .gantt .bar-wrapper { cursor: grab; }
+        .gantt .bar-wrapper:active { cursor: grabbing; }
+        .gantt .bar-wrapper:hover .bar { filter: brightness(1.08); }
+        .gantt .bar-label { fill: #fff; font-size: 11px; font-weight: 600; font-family: 'Inter', sans-serif; }
+        .gantt .bar-label.big { fill: var(--text); font-weight: 500; }
+
+        .gantt .handle-group .handle { fill: rgba(0,0,0,0.15); cursor: ew-resize; }
+        .gantt .handle-group .handle:hover { fill: rgba(0,0,0,0.3); }
+
+        .gantt .upper-text, .gantt .lower-text {
+            fill: var(--text-dimmed);
+            font-size: 11px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+        }
+        .gantt .lower-text { fill: var(--text); }
+
+        /* NO ARROWS */
+        .gantt .arrow { display: none !important; }
+
+        /* Suppress Frappe popup */
+        .popup-wrapper { display: none !important; }
+
+        /* Phase colors — matching timeline.html */
+        .bar-requirements .bar-progress, .bar-requirements .bar { fill: var(--brand) !important; opacity: 0.85; }
+        .bar-prototype .bar-progress, .bar-prototype .bar { fill: var(--violet) !important; opacity: 0.85; }
+        .bar-design .bar-progress, .bar-design .bar { fill: var(--teal) !important; opacity: 0.85; }
+        .bar-production .bar-progress, .bar-production .bar { fill: var(--green) !important; opacity: 0.85; }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(2px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: var(--surface-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            width: 480px;
+            max-width: 90vw;
+            box-shadow: var(--shadow-md);
+            animation: modalIn 0.2s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.97) translateY(6px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal h2 { font-size: 16px; margin-bottom: 16px; font-weight: 600; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-dimmed);
+            margin-bottom: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--brand-logo);
+            box-shadow: 0 0 0 3px rgba(75,115,242,0.12);
+        }
+        .form-row { display: flex; gap: 12px; }
+        .form-row .form-group { flex: 1; }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .btn {
+            padding: 7px 16px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--surface-card);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: var(--surface); }
+        .btn.primary { background: var(--brand-logo); border-color: transparent; color: #fff; }
+        .btn.primary:hover { background: #5c84f5; }
+        .btn.danger { background: var(--red); border-color: transparent; color: #fff; }
+        .btn.danger:hover { background: #e03131; }
+
+        /* Markdown editor */
+        .md-editor-container { display: none; padding: 24px; }
+        .md-editor-container.open { display: block; }
+        .md-editor {
+            width: 100%;
+            min-height: 500px;
+            background: var(--surface-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            padding: 16px;
+            resize: vertical;
+        }
+        .md-editor:focus { outline: none; border-color: var(--brand-logo); }
+
+        /* Status bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--navy);
+            padding: 3px 24px;
+            font-size: 11px;
+            color: var(--white-70);
+            display: flex;
+            justify-content: space-between;
+            z-index: 50;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 32px;
+            right: 24px;
+            background: var(--surface-card);
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(6px);
+            transition: all 0.2s ease;
+            z-index: 200;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+        }
+        .toast.error { border-left: 3px solid var(--red); }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast::before {
+            content: '';
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        .toast.error::before { background: var(--red); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+    <a class="logo" href="#">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#4B73F2"/><text x="16" y="22" text-anchor="middle" fill="white" font-family="Inter" font-size="16" font-weight="700">S</text></svg>
+        <span>SENSIUM AI</span>
+    </a>
+    <div class="header-controls">
+        <button class="header-btn" id="btn-md-toggle" onclick="toggleMarkdown()">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="vertical-align:-2px;margin-right:3px;"><path d="M14.85 3H1.15C.52 3 0 3.52 0 4.15v7.69C0 12.48.52 13 1.15 13h13.69c.64 0 1.15-.52 1.15-1.15V4.15C16 3.52 15.48 3 14.85 3zM9 11H7V8L5.5 9.92 4 8v3H2V5h2l1.5 2L7 5h2v6zm2.99.5L9.5 8H11V5h2v3h1.5l-2.51 3.5z"/></svg>
+            Markdown
+        </button>
+        <button class="header-btn primary" onclick="openAddTask()">+ Add Task</button>
+    </div>
+</header>
+
+<!-- Toolbar -->
+<div class="toolbar">
+    <span class="toolbar-label">View</span>
+    <div class="view-modes">
+        <button class="view-btn" onclick="changeView('Quarter Day')">Hours</button>
+        <button class="view-btn" onclick="changeView('Half Day')">Half Day</button>
+        <button class="view-btn active" onclick="changeView('Day')">Day</button>
+        <button class="view-btn" onclick="changeView('Week')">Week</button>
+        <button class="view-btn" onclick="changeView('Month')">Month</button>
+    </div>
+    <div class="phase-legend">
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--brand);opacity:0.85"></div>Requirements</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--violet);opacity:0.85"></div>Prototype</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--teal);opacity:0.85"></div>Design</div>
+        <div class="legend-item"><div class="legend-swatch" style="background:var(--green);opacity:0.85"></div>Production</div>
+        <div class="legend-item" style="margin-left:8px;"><div style="width:2px;height:12px;background:var(--red);border-radius:1px;"></div>Today</div>
+    </div>
+</div>
+
+<!-- Main -->
+<div class="main-content" id="main-content">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="gantt-wrapper">
+        <div class="gantt-container" id="gantt-container">
+            <div id="gantt"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Markdown editor -->
+<div class="md-editor-container" id="md-editor-container">
+    <textarea class="md-editor" id="md-editor" spellcheck="false"></textarea>
+    <div style="margin-top: 10px; display: flex; gap: 8px;">
+        <button class="btn primary" onclick="saveMarkdown()">Save Markdown</button>
+        <button class="btn" onclick="toggleMarkdown()">Cancel</button>
+    </div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="task-modal">
+    <div class="modal">
+        <h2 id="modal-title">Add Task</h2>
+        <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="task-name" placeholder="Task name">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID</label>
+                <input type="text" id="task-id" placeholder="unique_id">
+            </div>
+            <div class="form-group">
+                <label>Section</label>
+                <input type="text" id="task-section" placeholder="Section name" list="sections-list">
+                <datalist id="sections-list"></datalist>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Start Date</label>
+                <input type="date" id="task-start">
+            </div>
+            <div class="form-group">
+                <label>End Date</label>
+                <input type="date" id="task-end">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Dependencies (task ID)</label>
+            <input type="text" id="task-deps" placeholder="e.g. u_tbo_req">
+        </div>
+        <div class="form-group">
+            <label>Notes</label>
+            <textarea id="task-comment" placeholder="Status updates, context, notes..." style="width:100%;min-height:80px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-family:inherit;padding:8px 10px;resize:vertical;"></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn danger" id="btn-delete-task" style="display:none;margin-right:auto;" onclick="deleteTask()">Delete</button>
+            <button class="btn" onclick="closeModal()">Cancel</button>
+            <button class="btn primary" onclick="saveTask()">Save</button>
+        </div>
+    </div>
+</div>
+
+<div class="status-bar">
+    <span id="status-left">Ready</span>
+    <span id="status-right"></span>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+<script>
+    let gantt = null;
+    let tasks = [];
+    let chartTitle = '';
+    let currentView = 'Day';
+    let editingTaskId = null;
+
+    // Determine phase from task name
+    function getPhaseClass(name) {
+        const lower = name.toLowerCase();
+        if (lower === 'requirements') return 'bar-requirements';
+        if (lower === 'prototype') return 'bar-prototype';
+        if (lower === 'design') return 'bar-design';
+        if (lower === 'production') return 'bar-production';
+        return 'bar-requirements';
+    }
+
+    // Parse client and module from section name
+    // e.g. "UNIVAR — Truck Building Optimizer [P0]" => { client: "UNIVAR", module: "Truck Building Optimizer", priority: "P0" }
+    function parseSection(section) {
+        const m = section.match(/^(.+?)\s*[—–-]\s*(.+?)(?:\s*\[(\w+)\])?\s*$/);
+        if (m) return { client: m[1].trim(), module: m[2].trim(), priority: m[3] || '' };
+        return { client: section, module: '', priority: '' };
+    }
+
+    function getClientType(client) {
+        if (client.includes('UNIVAR')) return 'active-pilot';
+        return 'prospect';
+    }
+
+    function getClientTag(client) {
+        if (client.includes('UNIVAR')) return 'Active Pilot';
+        if (client.includes('VERTIV')) return 'Prospect';
+        if (client.includes('DNOW')) return 'Prospect';
+        return '';
+    }
+
+    function getSections() {
+        const seen = [];
+        for (const t of tasks) {
+            if (t.section && !seen.includes(t.section)) seen.push(t.section);
+        }
+        return seen;
+    }
+
+    function buildSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const sections = getSections();
+
+        // Group by client
+        const clients = {};
+        for (const sec of sections) {
+            const info = parseSection(sec);
+            if (!clients[info.client]) clients[info.client] = [];
+            clients[info.client].push({ section: sec, ...info });
+        }
+
+        let html = '';
+        for (const [client, modules] of Object.entries(clients)) {
+            const type = getClientType(client);
+            const tag = getClientTag(client);
+            html += `<div class="client-group">`;
+            html += `<div class="client-header ${type}">${client}`;
+            if (tag) html += ` <span class="client-tag">${tag}</span>`;
+            html += `</div>`;
+
+            for (const mod of modules) {
+                const prioClass = mod.priority ? mod.priority.toLowerCase() : '';
+                html += `<div class="module-header">${mod.module}`;
+                if (mod.priority) html += ` <span class="priority-tag ${prioClass}">${mod.priority}</span>`;
+                html += `</div>`;
+
+                const modTasks = tasks.filter(t => t.section === mod.section);
+                for (const t of modTasks) {
+                    const phase = t.name.toLowerCase();
+                    let dotColor = 'var(--brand)';
+                    if (phase === 'prototype') dotColor = 'var(--violet)';
+                    else if (phase === 'design') dotColor = 'var(--teal)';
+                    else if (phase === 'production') dotColor = 'var(--green)';
+                    html += `<div class="sidebar-task" onclick="openEditTask('${t.id}')"><span class="phase-dot" style="background:${dotColor}"></span>${t.name}</div>`;
+                }
+            }
+            html += `</div>`;
+        }
+
+        sidebar.innerHTML = html;
+    }
+
+    async function loadGantt() {
+        try {
+            const res = await fetch('/api/gantt');
+            const data = await res.json();
+            chartTitle = data.title;
+            tasks = data.tasks;
+            renderGantt();
+            buildSidebar();
+            setStatus(`${tasks.length} tasks across ${getSections().length} modules`);
+        } catch (e) {
+            showToast('Failed to load: ' + e.message, true);
+        }
+    }
+
+    function renderGantt() {
+        const container = document.getElementById('gantt');
+        container.innerHTML = '';
+
+        if (!tasks.length) {
+            container.innerHTML = '<p style="padding:60px;color:var(--text-dimmed);text-align:center;">No tasks yet.</p>';
+            return;
+        }
+
+        const ganttTasks = tasks.map(t => ({
+            id: t.id,
+            name: t.name,
+            start: t.start,
+            end: t.end,
+            dependencies: '',
+            custom_class: getPhaseClass(t.name),
+        }));
+
+        gantt = new Gantt('#gantt', ganttTasks, {
+            view_mode: currentView,
+            date_format: 'YYYY-MM-DD',
+            popup_trigger: 'click',
+            custom_popup_html: function() { return '<div></div>'; },
+            on_click: function(task) {
+                openEditTask(task.id);
+            },
+            on_date_change: function(task, start, end) {
+                const idx = tasks.findIndex(t => t.id === task.id);
+                if (idx >= 0) {
+                    tasks[idx].start = formatDate(start);
+                    tasks[idx].end = formatDate(end);
+                    if (tasks[idx].dependencies) tasks[idx].dependencies = '';
+                    syncToServer();
+                }
+            },
+            on_progress_change: function() {},
+        });
+    }
+
+    async function syncToServer() {
+        try {
+            const res = await fetch('/api/gantt', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: chartTitle, tasks }),
+            });
+            const data = await res.json();
+            if (data.status === 'ok') {
+                tasks = data.tasks;
+                showToast('Saved');
+                setStatus('Saved to gantt.md');
+            }
+        } catch (e) {
+            showToast('Save failed: ' + e.message, true);
+        }
+    }
+
+    function changeView(mode) {
+        currentView = mode;
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        if (gantt) gantt.change_view_mode(mode);
+    }
+
+    function openAddTask() {
+        editingTaskId = null;
+        document.getElementById('modal-title').textContent = 'Add Task';
+        document.getElementById('task-name').value = '';
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-section').value = '';
+        document.getElementById('task-start').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('task-end').value = new Date(Date.now() + 14*86400000).toISOString().slice(0, 10);
+        document.getElementById('task-deps').value = '';
+        document.getElementById('task-comment').value = '';
+        document.getElementById('btn-delete-task').style.display = 'none';
+        populateSections();
+        document.getElementById('task-modal').classList.add('open');
+        setTimeout(() => document.getElementById('task-name').focus(), 100);
+    }
+
+    function openEditTask(id) {
+        document.querySelectorAll('.popup-wrapper').forEach(el => el.remove());
+        editingTaskId = id;
+        const task = tasks.find(t => t.id === id);
+        if (!task) return;
+        document.getElementById('modal-title').textContent = 'Edit Task';
+        document.getElementById('task-name').value = task.name;
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-section').value = task.section || '';
+        document.getElementById('task-start').value = task.start;
+        document.getElementById('task-end').value = task.end;
+        document.getElementById('task-deps').value = task.dependencies || '';
+        document.getElementById('task-comment').value = task.comment || '';
+        document.getElementById('btn-delete-task').style.display = 'block';
+        populateSections();
+        document.getElementById('task-modal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('task-modal').classList.remove('open');
+    }
+
+    function populateSections() {
+        const list = document.getElementById('sections-list');
+        const sections = getSections();
+        list.innerHTML = sections.map(s => `<option value="${s}">`).join('');
+    }
+
+    async function saveTask() {
+        const name = document.getElementById('task-name').value.trim();
+        const id = document.getElementById('task-id').value.trim();
+        const section = document.getElementById('task-section').value.trim();
+        const start = document.getElementById('task-start').value;
+        const end = document.getElementById('task-end').value;
+        const deps = document.getElementById('task-deps').value.trim();
+        const comment = document.getElementById('task-comment').value;
+
+        if (!name || !id || !start || !end) {
+            showToast('Name, ID, start and end are required', true);
+            return;
+        }
+
+        if (editingTaskId) {
+            const idx = tasks.findIndex(t => t.id === editingTaskId);
+            if (idx >= 0) tasks[idx] = { ...tasks[idx], name, id, section, start, end, dependencies: deps, comment };
+        } else {
+            if (tasks.find(t => t.id === id)) { showToast('ID already exists', true); return; }
+            tasks.push({ name, id, section, start, end, dependencies: deps, tags: [], comment });
+        }
+
+        closeModal();
+        await syncToServer();
+        renderGantt();
+        buildSidebar();
+    }
+
+    async function deleteTask() {
+        if (!editingTaskId) return;
+        const task = tasks.find(t => t.id === editingTaskId);
+        if (!confirm(`Delete "${task ? task.name : editingTaskId}"?`)) return;
+        tasks = tasks.filter(t => t.id !== editingTaskId);
+        closeModal();
+        await syncToServer();
+        renderGantt();
+        buildSidebar();
+    }
+
+    async function toggleMarkdown() {
+        const container = document.getElementById('md-editor-container');
+        const mainContent = document.getElementById('main-content');
+        const btn = document.getElementById('btn-md-toggle');
+
+        if (container.classList.contains('open')) {
+            container.classList.remove('open');
+            mainContent.style.display = 'flex';
+            btn.classList.remove('active');
+            await loadGantt();
+        } else {
+            const res = await fetch('/api/gantt/raw');
+            const data = await res.json();
+            document.getElementById('md-editor').value = data.content;
+            container.classList.add('open');
+            mainContent.style.display = 'none';
+            btn.classList.add('active');
+        }
+    }
+
+    async function saveMarkdown() {
+        const content = document.getElementById('md-editor').value;
+        try {
+            const res = await fetch('/api/gantt/raw', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content }),
+            });
+            if (!res.ok) { const err = await res.json(); showToast(err.detail || 'Invalid markdown', true); return; }
+            showToast('Markdown saved');
+            toggleMarkdown();
+        } catch (e) { showToast('Save failed: ' + e.message, true); }
+    }
+
+    function formatDate(d) { return typeof d === 'string' ? d : d.toISOString().slice(0, 10); }
+    function setStatus(text) {
+        document.getElementById('status-left').textContent = text;
+        document.getElementById('status-right').textContent = new Date().toLocaleTimeString();
+    }
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = 'toast show' + (isError ? ' error' : '');
+        setTimeout(() => toast.className = 'toast', 2500);
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    // --- WebSocket live sync ---
+    function connectWS() {
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        const ws = new WebSocket(`${proto}://${location.host}/ws`);
+        ws.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            chartTitle = data.title;
+            tasks = data.tasks;
+            renderGantt();
+            buildSidebar();
+            setStatus(`Live update — ${tasks.length} tasks`);
+        };
+        ws.onclose = function() {
+            setTimeout(connectWS, 2000);
+        };
+    }
+    connectWS();
+
+    loadGantt();
+</script>
+</body>
+</html>
